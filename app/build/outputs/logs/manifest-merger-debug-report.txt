@@ -1,0 +1,223 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:1:1-81:12
+INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:1:1-81:12
+INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:1:1-81:12
+INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:1:1-81:12
+	package
+		INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.INTERNET
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:2:5-66
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:2:22-64
+uses-permission#android.permission.SYSTEM_ALERT_WINDOW
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:3:5-77
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:3:22-75
+uses-permission#android.permission.RECEIVE_BOOT_COMPLETED
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:4:5-80
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:4:22-78
+uses-permission#android.permission.FOREGROUND_SERVICE
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:5:5-76
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:5:22-74
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:6:5-76
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:6:22-74
+uses-permission#android.permission.SCHEDULE_EXACT_ALARM
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:7:5-78
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:7:22-76
+uses-permission#android.permission.REQUEST_INSTALL_PACKAGES
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:8:5-82
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:8:22-80
+uses-permission#android.permission.QUERY_ALL_PACKAGES
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:9:5-76
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:9:22-74
+uses-feature#android.software.leanback
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:11:5-85
+	android:required
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:11:60-83
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:11:19-59
+uses-feature#android.hardware.touchscreen
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:12:5-89
+	android:required
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:12:63-87
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:12:19-62
+application
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:14:5-80:19
+INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:14:5-80:19
+	android:extractNativeLibs
+		INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml
+	android:supportsRtl
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:14:18-44
+	android:label
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:18:9-32
+	android:icon
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:16:9-42
+	android:allowBackup
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:15:9-36
+	android:banner
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:17:9-44
+	android:theme
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:19:9-40
+activity#com.smartcodejo.tvlock.MainActivity
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:21:9-26:20
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:21:48-71
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:21:19-47
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LEANBACK_LAUNCHER
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:22:13-25:29
+action#android.intent.action.MAIN
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:23:17-68
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:23:25-66
+category#android.intent.category.LEANBACK_LAUNCHER
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:24:17-85
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:24:27-83
+activity#com.smartcodejo.tvlock.AdminGuardActivity
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:28:9-80
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:28:54-78
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:28:19-53
+service#com.smartcodejo.tvlock.LockOverlayService
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:30:9-79
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:30:53-77
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:30:18-52
+receiver#com.smartcodejo.tvlock.UpdateInstallReceiver
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:31:9-83
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:31:57-81
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:31:19-56
+service#com.smartcodejo.tvlock.GuardAccessibilityService
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:33:9-41:19
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:36:13-36
+	android:permission
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:35:13-79
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:34:13-54
+intent-filter#action:name:android.accessibilityservice.AccessibilityService
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:37:13-39:29
+action#android.accessibilityservice.AccessibilityService
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:38:17-91
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:38:25-89
+meta-data#android.accessibilityservice
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:40:13-122
+	android:resource
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:40:68-120
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:40:24-67
+receiver#com.smartcodejo.tvlock.TvDeviceAdminReceiver
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:43:9-53:20
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:46:13-36
+	android:permission
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:45:13-70
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:44:13-50
+meta-data#android.app.device_admin
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:47:13-49:64
+	android:resource
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:49:17-62
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:48:17-56
+intent-filter#action:name:android.app.action.DEVICE_ADMIN_ENABLED
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:50:13-52:29
+action#android.app.action.DEVICE_ADMIN_ENABLED
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:51:17-81
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:51:25-79
+receiver#com.smartcodejo.tvlock.ProvisionReceiver
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:56:9-67:20
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:58:13-36
+	android:permission
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:59:13-57
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:57:13-46
+intent-filter#action:name:com.smartcodejo.tvlock.ADB_PROVISION+action:name:com.smartcodejo.tvlock.ADB_RECOVERY_ENROLL+action:name:com.smartcodejo.tvlock.ADB_RECOVERY_RESET+action:name:com.smartcodejo.tvlock.ADB_SET_MIDNIGHT+action:name:com.smartcodejo.tvlock.ADB_STATUS
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:60:13-66:29
+action#com.smartcodejo.tvlock.ADB_PROVISION
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:61:17-78
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:61:25-76
+action#com.smartcodejo.tvlock.ADB_STATUS
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:62:17-75
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:62:25-73
+action#com.smartcodejo.tvlock.ADB_RECOVERY_ENROLL
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:63:17-84
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:63:25-82
+action#com.smartcodejo.tvlock.ADB_RECOVERY_RESET
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:64:17-83
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:64:25-81
+action#com.smartcodejo.tvlock.ADB_SET_MIDNIGHT
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:65:17-81
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:65:25-79
+receiver#com.smartcodejo.tvlock.BootReceiver
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:69:9-77:20
+	android:enabled
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:69:48-70
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:69:71-94
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:69:19-47
+intent-filter#action:name:android.intent.action.BOOT_COMPLETED+action:name:android.intent.action.TIMEZONE_CHANGED+action:name:android.intent.action.TIME_SET+action:name:android.intent.action.USER_UNLOCKED+action:name:com.smartcodejo.tvlock.ACTION_BOOT_RECHECK
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:70:13-76:29
+action#android.intent.action.BOOT_COMPLETED
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:71:17-78
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:71:25-76
+action#android.intent.action.USER_UNLOCKED
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:72:17-77
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:72:25-75
+action#android.intent.action.TIME_SET
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:73:17-72
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:73:25-70
+action#android.intent.action.TIMEZONE_CHANGED
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:74:17-80
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:74:25-78
+action#com.smartcodejo.tvlock.ACTION_BOOT_RECHECK
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:75:17-84
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:75:25-82
+receiver#com.smartcodejo.tvlock.AlarmReceiver
+ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:79:9-75
+	android:exported
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:79:49-73
+	android:name
+		ADDED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml:79:19-48
+uses-sdk
+INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml
+INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/hksalameh/tvlock-build/repo/app/src/main/AndroidManifest.xml

@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
     }
 
     private void showFirstSetup(){
-        authenticated=false; inSettings=false; showForgot=false;
+        authenticated=false; inSettings=false;
         pinScreen("أنشئ رمز الحماية (4 إلى 8 أرقام)",x->{
             if(!x.matches("\\d{4,8}")){ toast("الـ PIN يجب أن يكون من 4 إلى 8 أرقام"); return false; }
             Prefs.setPin(this,x); Prefs.setEnabled(this,true); ScheduleUtil.reschedule(this);
@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
     }
 
     private void showPinGate(){
-        authenticated=false; inSettings=false; showForgot=true;
+        authenticated=false; inSettings=false;
         pinScreen("أدخل الرمز",x->{
             if(Prefs.checkPin(this,x)){ authenticated=true; buildDashboard(); return true; }
             EventLog.add(this,"PIN غلط في لوحة التحكم"); toast("الرمز غير صحيح"); return false;
@@ -150,7 +150,6 @@ public class MainActivity extends Activity {
 
     private interface PinCheck{ boolean check(String pin); }
     private MaskedPinEditText activePin;
-    private boolean showForgot=false;
 
     /** شاشة الرمز: النمط 0 = A (زجاجي داكن، أزرار دائرية) ، 1 = C (بطاقة فاتحة). */
     private void pinScreen(String title,PinCheck checker){
@@ -234,14 +233,6 @@ public class MainActivity extends Activity {
             }
             pad.addView(row,new LinearLayout.LayoutParams(-2,-2));
         }
-        if(showForgot){
-            TextView fv=text("نسيت الرقم السري؟",light?13:14,light?accent:Color.argb(200,255,255,255));
-            fv.setGravity(Gravity.CENTER); fv.setFocusable(true); fv.setClickable(true);
-            fv.setPadding(dp(18),dp(8),dp(18),dp(8)); fv.setBackground(rowBg(12));
-            fv.setOnClickListener(v->forgotPinInfo());
-            LinearLayout.LayoutParams fl=new LinearLayout.LayoutParams(-2,-2); fl.setMargins(0,dp(6),0,0);
-            pad.addView(fv,fl);
-        }
 
         if(light){
             // بطاقة بيضاء: يسار بنفسجي للمعلومات + يمين أبيض للأرقام
@@ -274,15 +265,6 @@ public class MainActivity extends Activity {
         setContentView(frame);
         root=null;
         final Button f0=first; if(f0!=null) f0.post(f0::requestFocus);
-    }
-
-    /** لا يغيّر شيئاً ولا يكشف شيئاً: الاسترداد من سيرفر المالك فقط، وليس من التلفزيون. */
-    private void forgotPinInfo(){
-        EventLog.add(this,"ضغط على «نسيت الرقم السري؟»");
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("نسيت الرقم السري؟")
-            .setMessage("لا يمكن استرداد الرمز أو تغييره من هذا التلفزيون.\nالاسترداد للمالك فقط، من سيرفر البيت وبرمز استرداد خاص.")
-            .setPositiveButton("حسناً",null).show();
     }
 
     private android.graphics.drawable.StateListDrawable keyBg(boolean light,float dn){

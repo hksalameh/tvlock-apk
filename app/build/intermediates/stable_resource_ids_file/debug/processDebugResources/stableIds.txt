@@ -1,0 +1,12 @@
+com.smartcodejo.tvlock:xml/accessibility_service_config = 0x7f050000
+com.smartcodejo.tvlock:string/app_name = 0x7f030001
+com.smartcodejo.tvlock:style/TVLockDialogTheme = 0x7f040001
+com.smartcodejo.tvlock:xml/device_admin_receiver = 0x7f050001
+com.smartcodejo.tvlock:style/AppTheme = 0x7f040000
+com.smartcodejo.tvlock:string/accessibility_service_description = 0x7f030000
+com.smartcodejo.tvlock:drawable/app_icon = 0x7f020000
+com.smartcodejo.tvlock:color/muted = 0x7f010002
+com.smartcodejo.tvlock:color/bg = 0x7f010001
+com.smartcodejo.tvlock:drawable/focus_button = 0x7f020001
+com.smartcodejo.tvlock:color/text = 0x7f010003
+com.smartcodejo.tvlock:color/accent = 0x7f010000

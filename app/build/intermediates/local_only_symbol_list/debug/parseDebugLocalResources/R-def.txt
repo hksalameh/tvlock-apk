@@ -1,0 +1,14 @@
+R_DEF: Internal format may change without notice
+local
+color accent
+color bg
+color muted
+color text
+drawable app_icon
+drawable focus_button
+string accessibility_service_description
+string app_name
+style AppTheme
+style TVLockDialogTheme
+xml accessibility_service_config
+xml device_admin_receiver

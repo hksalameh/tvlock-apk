@@ -6,10 +6,12 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -24,6 +26,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -41,6 +44,23 @@ public class LockOverlayService extends Service {
     private TextView sideClock;
     private TextView pinDots;
     private TextView hint;
+    private TextView countdown;
+    private ProgressBar sleepBar;
+    private TextView tipView;
+    private int tickN = 0;
+    private int tipIdx = new java.util.Random().nextInt(1000);
+    private static final String[] TIPS = {
+        "النوم باكرًا عبادة تعين على صلاة الفجر",
+        "صلاة الفجر في وقتها بركة لليوم كله",
+        "لا تنسَ أذكار النوم: آية الكرسي والمعوّذات",
+        "اجعل آخر كلامك قبل النوم ذكر الله",
+        "الصلاة في وقتها من أحب الأعمال إلى الله",
+        "بر الوالدين طريق إلى الجنة",
+        "الصدقة تطفئ الخطيئة ولو بالقليل",
+        "الكلمة الطيبة صدقة",
+        "اقرأ صفحة من القرآن كل يوم",
+        "احمد الله على نعمة الصحة والأمان"
+    };
     private final StringBuilder entered = new StringBuilder();
     private boolean forced;
     private static final long SLEEP_AFTER_MS = 5 * 60 * 1000L;
@@ -52,6 +72,7 @@ public class LockOverlayService extends Service {
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
             updateClock();
+            updateCountdown();
             if (overlay != null && System.currentTimeMillis() - lastInteraction >= SLEEP_AFTER_MS) {
                 lastInteraction = System.currentTimeMillis();
                 GuardAccessibilityService.sleepTv(LockOverlayService.this);
@@ -129,112 +150,123 @@ public class LockOverlayService extends Service {
         frame.addView(safe, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        TextView lockIcon = tv("🔒", sh * .050f, Color.WHITE, true);
-        lockIcon.setGravity(Gravity.CENTER);
-        safe.addView(lockIcon, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(sh * .070f)));
-
-        clock = tv("", sh * .067f, Color.WHITE, true);
-        clock.setGravity(Gravity.CENTER);
-        safe.addView(clock, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(sh * .078f)));
-
-        TextView msg = tv(Prefs.message(this), sh * .036f, Color.rgb(246, 249, 255), true);
-        msg.setGravity(Gravity.CENTER);
-        safe.addView(msg, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(sh * .055f)));
-
-        TextView until = tv("سيفتح التلفزيون تلقائيًا الساعة " + formatEnd(), sh * .020f,
-                Color.rgb(171, 207, 245), false);
-        until.setGravity(Gravity.CENTER);
-        safe.addView(until, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(sh * .042f)));
+        float dn = getResources().getDisplayMetrics().density;
+        frame.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        safe.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(sh * .455f));
-        safe.addView(row, rowLp);
+        safe.addView(row, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        int cardW = Math.round(sw * .205f);
-        int cardH = Math.round(sh * .190f);
-
-        LinearLayout leftCard = card();
-        TextView leftTitle = cardText("الوقت الحالي", sh * .019f, Color.rgb(197, 220, 245), false);
-        sideClock = cardText("", sh * .039f, Color.WHITE, true);
-        TextView date = cardText(new SimpleDateFormat("EEEE، d MMMM", new Locale("ar")).format(new Date()),
-                sh * .017f, Color.rgb(183, 207, 235), false);
-        leftCard.addView(leftTitle);
-        leftCard.addView(sideClock);
-        leftCard.addView(date);
-        row.addView(leftCard, boxParams(cardW, cardH, Math.round(sw * .018f)));
-
-        LinearLayout center = new LinearLayout(this);
-        center.setOrientation(LinearLayout.VERTICAL);
-        center.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
-
-        pinDots = tv("○  ○  ○  ○", sh * .031f, Color.rgb(89, 205, 255), true);
+        // ---- لوحة الأرقام (يسار) ----
+        LinearLayout pad = new LinearLayout(this);
+        pad.setOrientation(LinearLayout.VERTICAL);
+        pad.setGravity(Gravity.CENTER);
+        pinDots = tv("○  ○  ○  ○", sh * .030f, Color.WHITE, true);
         pinDots.setGravity(Gravity.CENTER);
-        center.addView(pinDots, new LinearLayout.LayoutParams(
-                Math.round(sw * .34f), Math.round(sh * .055f)));
+        pad.addView(pinDots, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        hint = tv("أدخل PIN للفتح قبل الموعد", sh * .018f, Color.rgb(207, 225, 245), false);
-        hint.setGravity(Gravity.CENTER);
-        center.addView(hint, new LinearLayout.LayoutParams(
-                Math.round(sw * .34f), Math.round(sh * .043f)));
-
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(3);
-        grid.setRowCount(4);
-        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
-        int gridW = Math.round(sw * .34f);
-        int gridH = Math.round(sh * .315f);
-        int gap = Math.max(4, Math.round(sh * .0055f));
-        int bw = (gridW - gap * 6) / 3;
-        int bh = (gridH - gap * 8) / 4;
-
-        String[] labels = {"1","2","3","4","5","6","7","8","9","مسح","0","فتح"};
+        int bs = Math.round(sh * .082f);
+        int gap = Math.max(3, Math.round(sh * .005f));
+        String[][] rows = {{"1","2","3"},{"4","5","6"},{"7","8","9"},{"⌫","0","✓"}};
         Button first = null;
-        for (String label : labels) {
-            Button b = new Button(this);
-            if (first == null) first = b;
-            b.setText(label);
-            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, sh * .025f);
-            b.setTextColor(Color.WHITE);
-            b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            b.setAllCaps(false);
-            b.setFocusable(true);
-            b.setMinWidth(0);
-            b.setMinHeight(0);
-            b.setPadding(0, 0, 0, 0);
-            b.setBackground(Theme.focusBg(this,getResources().getDisplayMetrics().density));
-
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = bw;
-            lp.height = bh;
-            lp.setMargins(gap, gap, gap, gap);
-            b.setLayoutParams(lp);
-
-            if (label.matches("\\d")) b.setOnClickListener(v -> digit(label));
-            else if (label.equals("مسح")) b.setOnClickListener(v -> backspace());
-            else b.setOnClickListener(v -> tryUnlock());
-
-            grid.addView(b);
+        for (String[] r : rows) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (String label : r) {
+                Button b = new Button(this);
+                if (label.equals("5")) first = b;
+                b.setText(label);
+                b.setTextSize(TypedValue.COMPLEX_UNIT_PX, sh * .028f);
+                b.setTextColor(Color.WHITE);
+                b.setAllCaps(false);
+                b.setFocusable(true);
+                b.setMinWidth(0);
+                b.setMinHeight(0);
+                b.setPadding(0, 0, 0, 0);
+                b.setStateListAnimator(null);
+                b.setBackground(keyBg(dn));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(bs, bs);
+                lp.setMargins(gap, gap, gap, gap);
+                if (label.matches("\\d")) b.setOnClickListener(v -> digit(label));
+                else if (label.equals("⌫")) b.setOnClickListener(v -> backspace());
+                else b.setOnClickListener(v -> tryUnlock());
+                line.addView(b, lp);
+            }
+            pad.addView(line, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
+        hint = tv("أدخل الرمز للفتح", sh * .018f, Color.argb(215, 255, 255, 255), false);
+        hint.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hl.setMargins(0, Math.round(sh * .010f), 0, 0);
+        pad.addView(hint, hl);
+        row.addView(pad, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        center.addView(grid, new LinearLayout.LayoutParams(gridW, gridH));
-        row.addView(center, new LinearLayout.LayoutParams(
-                Math.round(sw * .40f), LinearLayout.LayoutParams.MATCH_PARENT));
+        // ---- الساعة والحالة والعدّاد (يمين) ----
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setGravity(Gravity.CENTER);
+        clock = tv("", sh * .17f, Color.WHITE, false);
+        clock.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
+        clock.setIncludeFontPadding(false);
+        clock.setGravity(Gravity.CENTER);
+        info.addView(clock, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout rightCard = card();
-        TextView rightTitle = cardText("موعد الفتح", sh * .019f, Color.rgb(197, 220, 245), false);
-        TextView endValue = cardText(formatEnd(), sh * .039f, Color.WHITE, true);
-        TextView endSub = cardText("تلقائيًا حسب الجدول", sh * .017f, Color.rgb(183, 207, 235), false);
-        rightCard.addView(rightTitle);
-        rightCard.addView(endValue);
-        rightCard.addView(endSub);
-        row.addView(rightCard, boxParams(cardW, cardH, Math.round(sw * .018f)));
+        TextView date = tv(new SimpleDateFormat("EEEE d MMMM", Locale.forLanguageTag("ar-u-nu-latn")).format(new Date()),
+                sh * .024f, Color.argb(215, 255, 255, 255), false);
+        date.setGravity(Gravity.CENTER);
+        info.addView(date, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView chip = tv("🔒  مقفل  ·  يُفتح " + formatEnd(), sh * .022f, Color.WHITE, false);
+        chip.setGravity(Gravity.CENTER);
+        GradientDrawable chipBg = new GradientDrawable();
+        chipBg.setColor(Color.argb(60, 255, 255, 255));
+        chipBg.setCornerRadius(sh * .035f);
+        chip.setBackground(chipBg);
+        chip.setPadding(Math.round(sh * .022f), Math.round(sh * .008f), Math.round(sh * .022f), Math.round(sh * .008f));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cl.setMargins(0, Math.round(sh * .020f), 0, 0);
+        info.addView(chip, cl);
+
+        countdown = tv("", sh * .021f, Color.argb(230, 255, 255, 255), false);
+        countdown.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ctl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        ctl.setMargins(0, Math.round(sh * .018f), 0, 0);
+        info.addView(countdown, ctl);
+
+        sleepBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        sleepBar.setMax((int) (SLEEP_AFTER_MS / 1000));
+        sleepBar.setProgress((int) (SLEEP_AFTER_MS / 1000));
+        sleepBar.setProgressTintList(ColorStateList.valueOf(Color.WHITE));
+        sleepBar.setProgressBackgroundTintList(ColorStateList.valueOf(Color.argb(60, 255, 255, 255)));
+        LinearLayout.LayoutParams pbl = new LinearLayout.LayoutParams(
+                Math.round(sw * .20f), Math.max(4, Math.round(sh * .006f)));
+        pbl.setMargins(0, Math.round(sh * .008f), 0, 0);
+        info.addView(sleepBar, pbl);
+        row.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        // ---- نصيحة متغيّرة ----
+        tipView = tv("", sh * .022f, Color.WHITE, false);
+        tipView.setGravity(Gravity.CENTER);
+        GradientDrawable tipBg = new GradientDrawable();
+        tipBg.setColor(Color.argb(56, 0, 0, 0));
+        tipBg.setCornerRadius(sh * .020f);
+        tipView.setBackground(tipBg);
+        tipView.setPadding(Math.round(sh * .020f), Math.round(sh * .010f), Math.round(sh * .020f), Math.round(sh * .010f));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tl.setMargins(Math.round(sw * .05f), 0, Math.round(sw * .05f), Math.round(sh * .008f));
+        safe.addView(tipView, tl);
+        tipView.setText("💡 " + TIPS[tipIdx % TIPS.length]);
 
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.HORIZONTAL);
@@ -242,16 +274,16 @@ public class LockOverlayService extends Service {
 
         HksLogoView logo = new HksLogoView(this);
         brand.addView(logo, new LinearLayout.LayoutParams(
-                Math.round(sw * .085f), Math.round(sh * .055f)));
+                Math.round(sw * .070f), Math.round(sh * .045f)));
 
-        TextView footer = tv("من صنع  hksalameh  |  HKS", sh * .016f,
+        TextView footer = tv("من صنع  hksalameh  |  HKS", sh * .015f,
                 Color.rgb(166, 196, 231), false);
         footer.setGravity(Gravity.CENTER_VERTICAL);
         brand.addView(footer, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, Math.round(sh * .055f)));
+                LinearLayout.LayoutParams.WRAP_CONTENT, Math.round(sh * .045f)));
 
         safe.addView(brand, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(sh * .065f)));
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(sh * .055f)));
 
         int type = Build.VERSION.SDK_INT >= 26
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -275,6 +307,32 @@ public class LockOverlayService extends Service {
 
         handler.removeCallbacks(ticker);
         handler.post(ticker);
+    }
+
+    private StateListDrawable keyBg(float dn) {
+        GradientDrawable on = new GradientDrawable();
+        on.setShape(GradientDrawable.OVAL);
+        on.setColor(Color.argb(85, 255, 255, 255));
+        on.setStroke(Math.max(2, (int) (2 * dn)), Color.WHITE);
+        GradientDrawable off = new GradientDrawable();
+        off.setShape(GradientDrawable.OVAL);
+        off.setColor(Color.argb(30, 255, 255, 255));
+        off.setStroke(Math.max(1, (int) dn), Color.argb(90, 255, 255, 255));
+        StateListDrawable sd = new StateListDrawable();
+        sd.addState(new int[]{android.R.attr.state_pressed}, on);
+        sd.addState(new int[]{android.R.attr.state_focused}, on);
+        sd.addState(new int[]{}, off);
+        return sd;
+    }
+
+    private void updateCountdown() {
+        long left = Math.max(0, SLEEP_AFTER_MS - (System.currentTimeMillis() - lastInteraction));
+        int sec = (int) (left / 1000);
+        if (countdown != null)
+            countdown.setText(String.format(Locale.US, "تنطفئ الشاشة بعد %d:%02d", sec / 60, sec % 60));
+        if (sleepBar != null) sleepBar.setProgress(sec);
+        if (tipView != null && tickN++ % 30 == 29)
+            tipView.setText("💡 " + TIPS[++tipIdx % TIPS.length]);
     }
 
     private LinearLayout.LayoutParams boxParams(int w, int h, int horizontalMargin) {
@@ -308,8 +366,8 @@ public class LockOverlayService extends Service {
 
     private void digit(String d) {
         if (entered.length() == 0) {
-            hint.setText("أدخل PIN للفتح قبل الموعد");
-            hint.setTextColor(Color.rgb(207, 225, 245));
+            hint.setText("أدخل الرمز للفتح");
+            hint.setTextColor(Color.argb(215, 255, 255, 255));
         }
         if (entered.length() < 8) {
             lastInteraction = System.currentTimeMillis(); entered.append(d);
@@ -399,7 +457,7 @@ public class LockOverlayService extends Service {
     }
 
     private void updateClock() {
-        String now = new SimpleDateFormat("h:mm a", new Locale("ar")).format(new Date());
+        String now = new SimpleDateFormat("h:mm", Locale.US).format(new Date());
         if (clock != null) clock.setText(now);
         if (sideClock != null) sideClock.setText(now);
     }
