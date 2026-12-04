@@ -29,7 +29,7 @@ final class ScreenTracker {
         rollDay(sp, now);
         long since = sp.getLong("scr_since", 0L);
         if (on) {
-            if (since == 0L) sp.edit().putLong("scr_since", now).apply();
+            if (since == 0L) sp.edit().putLong("scr_since", now).putInt("scr_notice_n", 0).apply();
         } else if (since > 0L) {
             long add = Math.max(0L, now - since);
             sp.edit().putLong("scr_ms", sp.getLong("scr_ms", 0L) + add).putLong("scr_since", 0L).apply();
@@ -58,8 +58,11 @@ final class ScreenTracker {
         if (since > 0L) {
             sp.edit().putLong("scr_ms", sp.getLong("scr_ms", 0L) + Math.max(0L, now - since)).apply();
         }
-        sp.edit().putLong("scr_since", restartAt).apply();
+        sp.edit().putLong("scr_since", restartAt).putInt("scr_notice_n", 0).apply();
     }
+
+    static synchronized int noticeN(Context c) { return sp(c).getInt("scr_notice_n", 0); }
+    static synchronized void setNoticeN(Context c, int n) { sp(c).edit().putInt("scr_notice_n", n).apply(); }
 
     static String format(long ms) {
         long m = ms / 60000L;

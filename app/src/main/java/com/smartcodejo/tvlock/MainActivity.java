@@ -757,13 +757,26 @@ public class MainActivity extends Activity {
             Prefs.setAppsWindow(this,Prefs.appsStartHour(this),Prefs.appsStartMinute(this),h,m); buildSettings(); }));
     }
 
+    /** After a download: ask once, then install (the guard is told the parent is authenticated for 3 minutes). */
+    private void askInstall(){
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("تحديث جاهز")
+            .setMessage("تم تنزيل الإصدار "+Prefs.updateReadyName(this)+". هل تريد تثبيته الآن؟")
+            .setPositiveButton("تثبيت الآن",(d,w)->{
+                Prefs.setAdminBypassUntil(this,System.currentTimeMillis()+3*60_000L);
+                String e=UpdateChecker.install(this);
+                if(e!=null) Toast.makeText(this,e,Toast.LENGTH_LONG).show();
+            })
+            .setNegativeButton("لاحقاً",null).show();
+    }
+
     private void pgUpdate(){
         row("الإصدار الحالي",currentVersionName(),null);
         int rc=Prefs.updateReadyCode(this);
         if(rc>UpdateChecker.currentCode(this)){
-            row("⬇ تثبيت التحديث",Prefs.updateReadyName(this),v->{ String e=UpdateChecker.install(this); if(e!=null) Toast.makeText(this,e,Toast.LENGTH_LONG).show(); });
+            row("⬇ تثبيت التحديث",Prefs.updateReadyName(this),v->askInstall());
         }
-        row("🔄 فحص التحديثات الآن","",v->{ Toast.makeText(this,"جارٍ الفحص…",Toast.LENGTH_SHORT).show(); UpdateChecker.checkNow(this,msg->{ Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); if(!isFinishing()) buildSettings(); }); });
+        row("🔄 تحديث البرنامج","",v->{ Toast.makeText(this,"جارٍ البحث عن تحديث وتنزيله…",Toast.LENGTH_LONG).show(); UpdateChecker.checkNow(this,msg->{ if(isFinishing()) return; buildSettings(); if(Prefs.updateReadyCode(this)>UpdateChecker.currentCode(this)) askInstall(); else Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); }); });
         note("تنبيهات تيليجرام والنسخ الاحتياطي من صفحة الموبايل");
     }
 

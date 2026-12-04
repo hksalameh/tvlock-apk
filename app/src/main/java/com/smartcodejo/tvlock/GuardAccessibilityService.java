@@ -40,6 +40,7 @@ public class GuardAccessibilityService extends AccessibilityService {
 
     private final Runnable tick=new Runnable(){ @Override public void run(){
         try{ checkSession(); }catch(Exception ignored){}
+        try{ checkSoftNotice(); }catch(Exception ignored){}
         try{ UpdateChecker.maybeCheck(GuardAccessibilityService.this); }catch(Exception ignored){}
         handler.postDelayed(this,30_000L);
     }};
@@ -56,6 +57,18 @@ public class GuardAccessibilityService extends AccessibilityService {
             EventLog.alert(this,"⏸ استراحة إجبارية "+br+" دقيقة بعد "+Prefs.sessionLimitMin(this)+" دقيقة تشغيل متواصل");
             ScheduleUtil.lockFor(this,br);
             ScreenTracker.restartSessionAt(this,System.currentTimeMillis()+br*60_000L);
+        }
+    }
+
+    /** Gentle reminder only (no lock): shown every 3 hours of continuous screen-on time. */
+    private void checkSoftNotice(){
+        PowerManager pm=(PowerManager)getSystemService(Context.POWER_SERVICE);
+        if(pm==null || !pm.isInteractive() || ScheduleUtil.shouldLock(this)) return;
+        int n=(int)(ScreenTracker.sessionMs(this)/(180*60_000L));
+        if(n>ScreenTracker.noticeN(this)){
+            ScreenTracker.setNoticeN(this,n);
+            WarnBanner.showText(this,"⏰  التلفزيون شغّال منذ "+(n*3)+" ساعات\nالجلوس الطويل يضر بالنظر والجسم، خذ استراحة");
+            EventLog.add(this,"تنبيه: تشغيل متواصل منذ "+(n*3)+" ساعات");
         }
     }
 

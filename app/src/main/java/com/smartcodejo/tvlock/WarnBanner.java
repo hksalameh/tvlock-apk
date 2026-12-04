@@ -18,13 +18,17 @@ final class WarnBanner {
     private WarnBanner() {}
 
     static void show(Context ctx) {
+        showText(ctx, "⏰  سيُقفل التلفزيون بعد " + (ScheduleUtil.WARN_MS / 60000) + " دقائق");
+    }
+
+    static void showText(Context ctx, String text) {
         final Context c = ctx.getApplicationContext();
         if (!Prefs.enabled(c) || ScheduleUtil.shouldLock(c) || !Settings.canDrawOverlays(c)) return;
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
                 final WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
                 final TextView t = new TextView(c);
-                t.setText("⏰  سيُقفل التلفزيون بعد " + (ScheduleUtil.WARN_MS / 60000) + " دقائق");
+                t.setText(text);
                 t.setTextColor(Color.WHITE);
                 t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
                 t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
