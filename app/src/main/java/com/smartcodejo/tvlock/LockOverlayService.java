@@ -157,6 +157,7 @@ public class LockOverlayService extends Service {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
+        row.setPadding(Math.round(sw * .14f), Math.round(sh * .06f), Math.round(sw * .14f), 0);
         safe.addView(row, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -164,7 +165,7 @@ public class LockOverlayService extends Service {
         LinearLayout pad = new LinearLayout(this);
         pad.setOrientation(LinearLayout.VERTICAL);
         pad.setGravity(Gravity.CENTER);
-        pinDots = tv("○  ○  ○  ○", sh * .030f, Color.WHITE, true);
+        pinDots = tv("○  ○  ○  ○", sh * .042f, Color.WHITE, true);
         pinDots.setGravity(Gravity.CENTER);
         pad.addView(pinDots, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -255,16 +256,19 @@ public class LockOverlayService extends Service {
         row.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         // ---- نصيحة متغيّرة ----
-        tipView = tv("", sh * .022f, Color.WHITE, false);
+        tipView = tv("", sh * .034f, Color.WHITE, true);
         tipView.setGravity(Gravity.CENTER);
+        tipView.setSingleLine(true);
+        tipView.setIncludeFontPadding(false);
         GradientDrawable tipBg = new GradientDrawable();
-        tipBg.setColor(Color.argb(56, 0, 0, 0));
-        tipBg.setCornerRadius(sh * .020f);
+        tipBg.setColor(Color.argb(70, 0, 0, 0));
+        tipBg.setCornerRadius(sh * .040f);
         tipView.setBackground(tipBg);
-        tipView.setPadding(Math.round(sh * .020f), Math.round(sh * .010f), Math.round(sh * .020f), Math.round(sh * .010f));
+        tipView.setPadding(Math.round(sh * .045f), 0, Math.round(sh * .045f), 0);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tl.setMargins(Math.round(sw * .05f), 0, Math.round(sw * .05f), Math.round(sh * .008f));
+                LinearLayout.LayoutParams.WRAP_CONTENT, Math.round(sh * .075f));
+        tl.gravity = Gravity.CENTER_HORIZONTAL;
+        tl.setMargins(0, 0, 0, Math.round(sh * .015f));
         safe.addView(tipView, tl);
         tipView.setText("💡 " + TIPS[tipIdx % TIPS.length]);
 
@@ -466,13 +470,13 @@ public class LockOverlayService extends Service {
         if (!ScheduleUtil.shouldLock(this)) {
             int h0 = Prefs.endHour(this), m0 = Prefs.endMinute(this), hh0 = h0 % 12;
             if (hh0 == 0) hh0 = 12;
-            return String.format(new Locale("ar"), "%d:%02d %s", hh0, m0, h0 < 12 ? "ص" : "م");
+            return String.format(Locale.US, "%d:%02d %s", hh0, m0, h0 < 12 ? "ص" : "م");
         }
         java.time.ZonedDateTime z = java.time.Instant.ofEpochMilli(ScheduleUtil.currentWindowEnd(this))
                 .atZone(java.time.ZoneOffset.ofHours(3));
         int h = z.getHour(), m = z.getMinute(), hh = h % 12;
         if (hh == 0) hh = 12;
-        return String.format(new Locale("ar"), "%d:%02d %s", hh, m, h < 12 ? "ص" : "م");
+        return String.format(Locale.US, "%d:%02d %s", hh, m, h < 12 ? "ص" : "م");
     }
 
     private TextView tv(String s, float sizePx, int color, boolean bold) {
