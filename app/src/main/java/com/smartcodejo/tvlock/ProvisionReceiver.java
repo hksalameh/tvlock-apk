@@ -43,14 +43,20 @@ public final class ProvisionReceiver extends BroadcastReceiver {
             boolean ok = Prefs.enrollRecovery(c, intent.getStringExtra("current_pin"),
                 intent.getStringExtra("recovery_code"));
             if (ok) EventLog.add(c, "تم إعداد استرداد رمز المالك");
+            else { EventLog.add(c, "رُفض إعداد الاسترداد"); Notifier.send(c, "⚠️ محاولة فاشلة لإعداد الاسترداد", true); }
             result(ok ? "PASS: owner recovery enrolled" : "HOLD: recovery enrollment rejected");
             return;
         }
         if (RECOVERY_RESET.equals(action)) {
             boolean ok = Prefs.resetWithRecovery(c, intent.getStringExtra("recovery_code"),
                 intent.getStringExtra("new_pin"), intent.getStringExtra("next_recovery_code"));
+            if (!ok) {
+                EventLog.add(c, "محاولة استرداد فاشلة");
+                Notifier.send(c, "⚠️ محاولة استرداد فاشلة للرمز", true);
+            }
             if (ok) {
                 EventLog.add(c, "تم تغيير رمز المالك باستخدام الاسترداد");
+                Notifier.send(c, "🔑 تم تغيير رمز المالك عبر الاسترداد", true);
                 ScheduleUtil.reschedule(c);
                 LockOverlayService.sync(c);
             }
