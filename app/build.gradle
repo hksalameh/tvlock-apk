@@ -29,13 +29,14 @@ android {
         applicationId 'com.smartcodejo.tvlock'
         minSdk 26
         targetSdk 35
-        versionCode 18
-        versionName '0.0.26'
+        versionCode 19
+        versionName '0.0.27'
     }
 
     buildTypes {
         debug {
             signingConfig signingConfigs.tvlock
+            debuggable false
         }
         release {
             signingConfig signingConfigs.tvlock
