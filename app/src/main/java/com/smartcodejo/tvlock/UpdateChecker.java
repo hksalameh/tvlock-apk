@@ -36,26 +36,39 @@ final class UpdateChecker {
         checkNow(ctx);
     }
 
-    static void checkNow(Context ctx) {
-        if (busy) return;
+    interface Result { void on(String msg); }
+
+    private static void post(Result cb, String m) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cb.on(m));
+    }
+
+    static void checkNow(Context ctx) { checkNow(ctx, null); }
+
+    static void checkNow(Context ctx, Result cb) {
+        if (busy) { if (cb != null) post(cb, "الفحص جارٍ… انتظر قليلاً"); return; }
         final Context c = ctx.getApplicationContext();
         busy = true;
         new Thread(() -> {
+            String msg = "فشل الاتصال بالسيرفر";
             try {
                 Prefs.setUpdateLastCheck(c, System.currentTimeMillis());
                 JSONObject j = new JSONObject(fetch(BASE + "version.json?t=" + System.currentTimeMillis()).toString("UTF-8"));
                 int code = j.getInt("versionCode");
                 String name = j.optString("versionName", "?");
-                if (code <= currentCode(c)) { Prefs.setUpdateReady(c, 0, ""); return; }
-                if (Prefs.updateReadyCode(c) == code && apkFile(c).exists()) return;
+                if (code <= currentCode(c)) { Prefs.setUpdateReady(c, 0, ""); msg = "لا يوجد تحديث، أنت على آخر إصدار"; return; }
+                if (Prefs.updateReadyCode(c) == code && apkFile(c).exists()) { msg = "تحديث جاهز: " + name; return; }
                 byte[] raw = Base64.decode(fetch(BASE + "TVLock.apk.b64?t=" + System.currentTimeMillis()).toString("US-ASCII").trim(), Base64.DEFAULT);
-                if (raw.length < 20_000) return;
+                if (raw.length < 20_000) { msg = "ملف التحديث غير صالح"; return; }
                 try (OutputStream o = new FileOutputStream(apkFile(c))) { o.write(raw); }
                 Prefs.setUpdateReady(c, code, name);
                 EventLog.add(c, "⬇ تحديث جاهز: " + name + " (ثبّته من الإعدادات)");
                 Notifier.send(c, "⬇ تحديث جاهز للتثبيت: " + name);
+                msg = "تحديث جاهز: " + name;
             } catch (Exception ignored) {
-            } finally { busy = false; }
+            } finally {
+                busy = false;
+                if (cb != null) post(cb, msg);
+            }
         }, "update-check").start();
     }
 
@@ -80,13 +93,15 @@ final class UpdateChecker {
             PackageInstaller pi = c.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             int id = pi.createSession(sp);
-            try (PackageInstaller.Session s = pi.openSession(id);
-                 java.io.FileInputStream in = new java.io.FileInputStream(f);
-                 OutputStream o = s.openWrite("tvlock", 0, f.length())) {
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-                s.fsync(o);
+            try (PackageInstaller.Session s = pi.openSession(id)) {
+                // The write stream must be closed BEFORE commit, otherwise: "Files still open".
+                try (java.io.FileInputStream in = new java.io.FileInputStream(f);
+                     OutputStream o = s.openWrite("tvlock", 0, f.length())) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+                    s.fsync(o);
+                }
                 Intent i = new Intent(c, UpdateInstallReceiver.class);
                 PendingIntent p = PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
                 s.commit(p.getIntentSender());

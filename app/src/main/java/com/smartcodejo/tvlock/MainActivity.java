@@ -763,7 +763,7 @@ public class MainActivity extends Activity {
         if(rc>UpdateChecker.currentCode(this)){
             row("⬇ تثبيت التحديث",Prefs.updateReadyName(this),v->{ String e=UpdateChecker.install(this); if(e!=null) Toast.makeText(this,e,Toast.LENGTH_LONG).show(); });
         }
-        row("🔄 فحص التحديثات الآن","",v->{ UpdateChecker.checkNow(this); Toast.makeText(this,"جارٍ الفحص… ارجع بعد دقيقة",Toast.LENGTH_LONG).show(); });
+        row("🔄 فحص التحديثات الآن","",v->{ Toast.makeText(this,"جارٍ الفحص…",Toast.LENGTH_SHORT).show(); UpdateChecker.checkNow(this,msg->{ Toast.makeText(this,msg,Toast.LENGTH_LONG).show(); if(!isFinishing()) buildSettings(); }); });
         note("تنبيهات تيليجرام والنسخ الاحتياطي من صفحة الموبايل");
     }
 
