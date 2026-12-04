@@ -18,6 +18,9 @@ public final class ProvisionReceiver extends BroadcastReceiver {
     private static final String STATUS = "com.smartcodejo.tvlock.ADB_STATUS";
     private static final String MIDNIGHT = "com.smartcodejo.tvlock.ADB_SET_MIDNIGHT";
 
+    private static final String RECOVERY_ENROLL = "com.smartcodejo.tvlock.ADB_RECOVERY_ENROLL";
+    private static final String RECOVERY_RESET = "com.smartcodejo.tvlock.ADB_RECOVERY_RESET";
+
     private void result(String message) {
         setResultData(message);
     }
@@ -33,7 +36,25 @@ public final class ProvisionReceiver extends BroadcastReceiver {
                 (DevicePolicyManager)c.getSystemService(Context.DEVICE_POLICY_SERVICE);
             boolean admin = dpm != null && dpm.isAdminActive(
                 new ComponentName(c, TvDeviceAdminReceiver.class));
-            result(schedule + ",admin=" + admin);
+            result(schedule + ",admin=" + admin + ",recovery_enrolled=" + Prefs.recoveryEnrolled(c));
+            return;
+        }
+        if (RECOVERY_ENROLL.equals(action)) {
+            boolean ok = Prefs.enrollRecovery(c, intent.getStringExtra("current_pin"),
+                intent.getStringExtra("recovery_code"));
+            if (ok) EventLog.add(c, "تم إعداد استرداد رمز المالك");
+            result(ok ? "PASS: owner recovery enrolled" : "HOLD: recovery enrollment rejected");
+            return;
+        }
+        if (RECOVERY_RESET.equals(action)) {
+            boolean ok = Prefs.resetWithRecovery(c, intent.getStringExtra("recovery_code"),
+                intent.getStringExtra("new_pin"), intent.getStringExtra("next_recovery_code"));
+            if (ok) {
+                EventLog.add(c, "تم تغيير رمز المالك باستخدام الاسترداد");
+                ScheduleUtil.reschedule(c);
+                LockOverlayService.sync(c);
+            }
+            result(ok ? "PASS: PIN changed and recovery code rotated" : "HOLD: recovery rejected");
             return;
         }
         if (MIDNIGHT.equals(action)) {

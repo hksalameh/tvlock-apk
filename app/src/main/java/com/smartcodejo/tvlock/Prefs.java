@@ -84,6 +84,61 @@ public final class Prefs {
         if(!plain.isEmpty()) setPin(c, plain);
     }
 
+    // Owner recovery is opt-in: current PIN required once, then a random 256-bit
+    // recovery code kept off the TV. Never accept a reset on an unenrolled device.
+    private static final String RECOVERY_HASH = "recovery_hash";
+    private static final String RECOVERY_FAILS = "recovery_fails";
+    private static final String RECOVERY_UNTIL = "recovery_until";
+    private static final int RECOVERY_MAX_FAILS = 5;
+    private static boolean validRecoveryCode(String code){
+        return code != null && code.matches("[0-9a-f]{64}");
+    }
+    private static String recoveryHash(String code){
+        try{
+            byte[] digest=java.security.MessageDigest.getInstance("SHA-256")
+                .digest(("tvlock-owner-recovery-v1:" + code).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            return android.util.Base64.encodeToString(digest, android.util.Base64.NO_WRAP);
+        }catch(java.security.NoSuchAlgorithmException e){ throw new IllegalStateException(e); }
+    }
+    public static boolean recoveryEnrolled(Context c){
+        return !p(c).getString(RECOVERY_HASH,"").isEmpty();
+    }
+    private static boolean recoveryRateLimited(Context c){
+        return p(c).getLong(RECOVERY_UNTIL,0L)>System.currentTimeMillis();
+    }
+    private static void recordRecoveryFailure(Context c){
+        int n=p(c).getInt(RECOVERY_FAILS,0)+1;
+        SharedPreferences.Editor e=p(c).edit();
+        if(n>=RECOVERY_MAX_FAILS) e.putInt(RECOVERY_FAILS,0).putLong(RECOVERY_UNTIL,System.currentTimeMillis()+300000L);
+        else e.putInt(RECOVERY_FAILS,n);
+        e.commit();
+    }
+    public static synchronized boolean enrollRecovery(Context c,String currentPin,String code){
+        if(recoveryEnrolled(c) || recoveryRateLimited(c) || !validRecoveryCode(code)) return false;
+        if(!hasPin(c) || !checkPin(c,currentPin)){ recordRecoveryFailure(c); return false; }
+        return p(c).edit().putString(RECOVERY_HASH,recoveryHash(code))
+            .remove(RECOVERY_FAILS).remove(RECOVERY_UNTIL).commit();
+    }
+    public static synchronized boolean resetWithRecovery(Context c,String code,String newPin,String nextCode){
+        if(!recoveryEnrolled(c) || recoveryRateLimited(c) || !validRecoveryCode(code)
+            || !validRecoveryCode(nextCode) || code.equals(nextCode)
+            || newPin==null || !newPin.matches("[0-9]{6,8}")) return false;
+        byte[] actual=recoveryHash(code).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        byte[] expected=p(c).getString(RECOVERY_HASH,"").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        if(!java.security.MessageDigest.isEqual(expected,actual)){
+            recordRecoveryFailure(c); return false;
+        }
+        byte[] salt=new byte[16]; new java.security.SecureRandom().nextBytes(salt);
+        // PIN replacement and recovery-code rotation are a single durable transaction.
+        // Schedule, enabled state and permissions are not changed.
+        return p(c).edit()
+            .putString("pin_salt",android.util.Base64.encodeToString(salt,android.util.Base64.NO_WRAP))
+            .putString("pin_hash",android.util.Base64.encodeToString(hashPin(newPin,salt),android.util.Base64.NO_WRAP))
+            .putInt("pin_len",newPin.length()).remove("pin")
+            .putString(RECOVERY_HASH,recoveryHash(nextCode))
+            .remove(RECOVERY_FAILS).remove(RECOVERY_UNTIL).commit();
+    }
+
     public static int theme(Context c){ return p(c).getInt("theme", 0); }
     public static void setTheme(Context c, int t){ p(c).edit().putInt("theme", t).apply(); }
     public static int pinStyle(Context c){ return p(c).getInt("pin_style", 0); }
@@ -146,7 +201,7 @@ public final class Prefs {
 
     // ---- Backup / restore of all settings (volatile runtime keys are excluded) ----
     private static boolean volatileKey(String k){
-        return k.equals("bypass_until") || k.equals("admin_bypass_until") || k.equals("force_lock_until")
+        return k.startsWith("recovery_") || k.equals("bypass_until") || k.equals("admin_bypass_until") || k.equals("force_lock_until")
                 || k.startsWith("scr_") || k.startsWith("upd_") || k.equals("emergency_key");
     }
     public static String exportJson(Context c){
