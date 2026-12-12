@@ -5,6 +5,8 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -16,6 +18,10 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.hardware.display.DisplayManager;
+import android.view.Display;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -64,7 +70,87 @@ public class LockOverlayService extends Service {
     private final StringBuilder entered = new StringBuilder();
     private boolean forced;
     private static final long SLEEP_AFTER_MS = 5 * 60 * 1000L;
-    private long lastInteraction = System.currentTimeMillis();
+    private long lastInteraction = SystemClock.elapsedRealtime();
+    private long verifyAt = 0L;
+    private int sleepAttempts = 0;
+    private boolean wasOff = false;
+    private boolean sleepExhausted = false;
+    private final BroadcastReceiver powerEvents = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent intent) {
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                checkStandby();
+            } else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                // The CPU may have slept before the polling handler could observe OFF.
+                if (verifyAt != 0L) SecurityAudit.add(LockOverlayService.this, "SLEEP_INTERRUPTED_OR_UNVERIFIED");
+                wasOff = false;
+                noteInteraction();
+            }
+        }
+    };
+
+    // Require both the display and interactive state; UNKNOWN is not success.
+    private boolean isStandby() {
+        DisplayManager dm = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        Display display = dm == null ? null : dm.getDisplay(Display.DEFAULT_DISPLAY);
+        return display != null && display.getState() == Display.STATE_OFF
+                && pm != null && !pm.isInteractive();
+    }
+
+    private void setKeepScreenOn(boolean keep) {
+        if (overlay == null || wm == null) return;
+        WindowManager.LayoutParams lp = (WindowManager.LayoutParams) overlay.getLayoutParams();
+        int flags = keep ? lp.flags | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                : lp.flags & ~WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        if (lp.flags != flags) {
+            lp.flags = flags;
+            try { wm.updateViewLayout(overlay, lp); }
+            catch (RuntimeException e) { SecurityAudit.add(this, "SLEEP_WINDOW_FLAG_FAILED"); }
+        }
+    }
+
+    private void noteInteraction() {
+        lastInteraction = SystemClock.elapsedRealtime();
+        verifyAt = 0L;
+        sleepAttempts = 0;
+        sleepExhausted = false;
+        if (!isStandby()) setKeepScreenOn(true);
+    }
+
+    private void checkStandby() {
+        if (overlay == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (isStandby()) {
+            if (verifyAt != 0L) SecurityAudit.add(this, "SLEEP_OS_CONFIRMED");
+            wasOff = true;
+            verifyAt = 0L;
+            sleepAttempts = 0;
+            sleepExhausted = false;
+            return;
+        }
+        if (wasOff) {
+            wasOff = false;
+            noteInteraction();
+            return;
+        }
+        if (verifyAt != 0L) {
+            if (now < verifyAt) return;
+            verifyAt = 0L;
+            if (sleepAttempts >= 2) {
+                sleepExhausted = true;
+                SecurityAudit.add(this, "SLEEP_FAILED");
+                return;
+            }
+            SecurityAudit.add(this, "SLEEP_RETRY");
+        }
+        if (sleepExhausted || now - lastInteraction < SLEEP_AFTER_MS) return;
+        setKeepScreenOn(false);
+        sleepAttempts++;
+        SecurityAudit.add(this, "SLEEP_REQUESTED");
+        boolean accepted = GuardAccessibilityService.sleepTv(this);
+        if (!accepted) SecurityAudit.add(this, "SLEEP_ACTION_REJECTED");
+        verifyAt = now + 10000L;
+    }
     private int sw;
     private int sh;
 
@@ -73,12 +159,12 @@ public class LockOverlayService extends Service {
         @Override public void run() {
             updateClock();
             updateCountdown();
-            if (overlay != null && System.currentTimeMillis() - lastInteraction >= SLEEP_AFTER_MS) {
-                lastInteraction = System.currentTimeMillis();
-                GuardAccessibilityService.sleepTv(LockOverlayService.this);
+            if (!forced && !ScheduleUtil.shouldLock(LockOverlayService.this)) {
+                stopSelf();
+                return;
             }
-            if (!forced && !ScheduleUtil.shouldLock(LockOverlayService.this)) stopSelf();
-            else handler.postDelayed(this, 1000);
+            checkStandby();
+            handler.postDelayed(this, 1000);
         }
     };
 
@@ -100,6 +186,10 @@ public class LockOverlayService extends Service {
         createChannel();
         startForeground(NOTIF_ID, notification());
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        IntentFilter powerFilter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        powerFilter.addAction(Intent.ACTION_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(powerEvents, powerFilter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(powerEvents, powerFilter);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -119,14 +209,14 @@ public class LockOverlayService extends Service {
 
     private void showOverlay() {
         if (overlay != null) return;
-        lastInteraction = System.currentTimeMillis();
+        noteInteraction();
 
         sw = Math.max(1280, getResources().getDisplayMetrics().widthPixels);
         sh = Math.max(720, getResources().getDisplayMetrics().heightPixels);
 
         FrameLayout frame = new FrameLayout(this) {
             @Override public boolean dispatchKeyEvent(KeyEvent e) {
-                lastInteraction = System.currentTimeMillis();
+                noteInteraction();
                 if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) onRemoteKey(e.getKeyCode());
                 return super.dispatchKeyEvent(e);
             }
@@ -143,7 +233,7 @@ public class LockOverlayService extends Service {
         safe.setPadding(safeX, safeY, safeX, safeY);
         safe.setFocusableInTouchMode(true);
         safe.setOnKeyListener((v, key, event) -> {
-            lastInteraction = System.currentTimeMillis();
+            noteInteraction();
             return event.getAction() == KeyEvent.ACTION_DOWN && key == KeyEvent.KEYCODE_BACK;
         });
 
@@ -304,6 +394,7 @@ public class LockOverlayService extends Service {
 
         overlay = frame;
         wm.addView(overlay, p);
+        SecurityAudit.add(this, "LOCK_OVERLAY_SHOWN");
 
         if (first != null) first.requestFocus();
         else safe.requestFocus();
@@ -330,7 +421,7 @@ public class LockOverlayService extends Service {
     }
 
     private void updateCountdown() {
-        long left = Math.max(0, SLEEP_AFTER_MS - (System.currentTimeMillis() - lastInteraction));
+        long left = Math.max(0, SLEEP_AFTER_MS - (SystemClock.elapsedRealtime() - lastInteraction));
         int sec = (int) (left / 1000);
         if (countdown != null)
             countdown.setText(String.format(Locale.US, "تنطفئ الشاشة بعد %d:%02d", sec / 60, sec % 60));
@@ -374,7 +465,7 @@ public class LockOverlayService extends Service {
             hint.setTextColor(Color.argb(215, 255, 255, 255));
         }
         if (entered.length() < 8) {
-            lastInteraction = System.currentTimeMillis(); entered.append(d);
+            noteInteraction(); entered.append(d);
             updateDots();
         }
     }
@@ -511,8 +602,9 @@ public class LockOverlayService extends Service {
 
     @Override public void onDestroy() {
         handler.removeCallbacks(ticker);
+        try { unregisterReceiver(powerEvents); } catch (IllegalArgumentException ignored) {}
         if (overlay != null && wm != null) {
-            try { wm.removeView(overlay); } catch (Exception ignored) {}
+            try { wm.removeView(overlay); SecurityAudit.add(this, "LOCK_OVERLAY_REMOVED"); } catch (Exception ignored) {}
             overlay = null;
         }
         super.onDestroy();

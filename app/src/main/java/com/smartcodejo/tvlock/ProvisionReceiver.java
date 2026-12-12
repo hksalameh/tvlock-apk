@@ -27,6 +27,12 @@ public final class ProvisionReceiver extends BroadcastReceiver {
 
     @Override public void onReceive(Context c, Intent intent) {
         String action = intent == null ? "" : intent.getAction();
+        if ("com.smartcodejo.tvlock.ADB_AUDIT_READ".equals(action)) {
+            // Read-only; existing manifest permission DUMP applies to this receiver.
+            // No PIN, recovery secret, preference values or viewing content is exported.
+            result(SecurityAudit.read(c, intent.getLongExtra("after", 0L)));
+            return;
+        }
         if (STATUS.equals(action)) {
             String schedule = String.format(java.util.Locale.ROOT,
                 "enabled=%s,start=%02d:%02d,end=%02d:%02d,pin_set=%s",

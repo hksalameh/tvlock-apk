@@ -28,6 +28,7 @@ final class EventLog {
             if (msg.equals(lastMsg) && now - lastAt < DEDUPE_MS) return;
             lastMsg = msg;
             lastAt = now;
+            SecurityAudit.fromEvent(c, msg);
             File f = new File(c.getApplicationContext().getFilesDir(), "events.log");
             List<String> lines = new ArrayList<>();
             if (f.exists()) lines.addAll(Files.readAllLines(f.toPath(), StandardCharsets.UTF_8));
